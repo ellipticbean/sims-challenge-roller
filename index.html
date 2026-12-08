@@ -69,6 +69,12 @@ footer{margin-top:22px;font-size:13px;color:#fff;opacity:.85;text-align:center}
 footer a{color:inherit}
 @media (max-width:520px){h1{font-size:40px}.lg{display:none}.modes button{font-size:20px;padding:12px 2px}.inner,.bar{padding-left:14px;padding-right:14px}
   td.l{width:auto;display:block;border:0;padding-bottom:0}tr{display:block;border-top:2px solid var(--line)}td{display:block;border:0}td.c{text-align:left;padding-top:0}#roll{flex:1 1 100%}}
+td.rolling{color:var(--muted);opacity:.75}
+td.landed{animation:land .45s ease-out}
+@keyframes land{0%{transform:scale(1.06);color:var(--green-d)}100%{transform:none}}
+.plumbob.fast{animation:whirl .5s linear infinite}
+@keyframes whirl{to{transform:rotateY(360deg)}}
+#roll:disabled{opacity:.85;cursor:wait}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -220,21 +226,21 @@ function roll(fresh){
     const old=S.res.values; S.res.values={};
     for(const [k,,gen] of defs)S.res.values[k]=(S.locks.has(k)&&old[k]!=null)?old[k]:gen();
   }
-  render();
+  render(); spin();
 }
 function rerollOne(k){
   if(S.res.mode==="legacy"){
     if(k==="world")S.res.values.world=world(S.opts.legacyPacks);
     else{const i=+k.slice(3);S.res.gens[i]=newGen(S.res.gens.filter((_,j)=>j!==i).map(g=>g.twist))}
   }else{const d=MODES[S.mode].fields().find(f=>f[0]===k);S.res.values[k]=d[2]()}
-  S.locks.delete(k); render();
+  S.locks.delete(k); render(); spin([k]);
 }
 
 /* ---------------- rendering ---------------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ctl=k=>`<td class="c"><label><input type="checkbox" data-keep="${k}" ${S.locks.has(k)?"checked":""}> keep</label><button data-one="${k}">reroll</button></td>`;
-const row=(k,label,val)=>`<tr class="${S.locks.has(k)?"kept":""}"><td class="l">${esc(label)}</td><td>${esc(val)}</td>${ctl(k)}</tr>`;
+const row=(k,label,val)=>`<tr class="${S.locks.has(k)?"kept":""}"><td class="l">${esc(label)}</td><td data-v="${k}" data-k="${k}">${esc(val)}</td>${ctl(k)}</tr>`;
 
 function renderOpts(){
   const o=S.opts,el=$("#opts");
@@ -257,10 +263,10 @@ function render(){
   if(r.mode==="legacy"){
     h=`<h2>Legacy, ${r.gens.length} generation${r.gens.length===1?"":"s"}</h2><table>${row("world","Starting world",r.values.world)}</table>`+
       r.gens.map((g,i)=>{const k="gen"+i,K=S.locks.has(k);return `<h3>Generation ${i+1}</h3><table>
-        <tr class="${K?"kept":""}"><td class="l">Traits</td><td>${esc(g.traits)}</td>${ctl(k)}</tr>
-        <tr class="${K?"kept":""}"><td class="l">Aspiration</td><td>${esc(g.asp)}</td><td></td></tr>
-        <tr class="${K?"kept":""}"><td class="l">Career</td><td>${esc(g.career)}</td><td></td></tr>
-        <tr class="${K?"kept":""}"><td class="l">Twist</td><td>${esc(g.twist)}</td><td></td></tr></table>`}).join("");
+        <tr class="${K?"kept":""}"><td class="l">Traits</td><td data-v="traits" data-k="${k}">${esc(g.traits)}</td>${ctl(k)}</tr>
+        <tr class="${K?"kept":""}"><td class="l">Aspiration</td><td data-v="asp" data-k="${k}">${esc(g.asp)}</td><td></td></tr>
+        <tr class="${K?"kept":""}"><td class="l">Career</td><td data-v="career" data-k="${k}">${esc(g.career)}</td><td></td></tr>
+        <tr class="${K?"kept":""}"><td class="l">Twist</td><td data-v="twist" data-k="${k}">${esc(g.twist)}</td><td></td></tr></table>`}).join("");
   }else{
     const defs=MODES[r.mode].fields();let title=MODES[r.mode].title(),desc="";
     if(r.mode==="challenge"){const [n,d]=r.values.ch.split("||");title=n;desc=d}
@@ -271,6 +277,40 @@ function render(){
   $("#result").innerHTML=h;
   document.querySelectorAll("[data-keep]").forEach(c=>c.onchange=()=>{c.checked?S.locks.add(c.dataset.keep):S.locks.delete(c.dataset.keep);render()});
   document.querySelectorAll("[data-one]").forEach(b=>b.onclick=()=>rerollOne(b.dataset.one));
+}
+
+/* ---------------- rolling animation ---------------- */
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+const LEG={world:()=>world(S.opts.legacyPacks),traits:()=>traits(3).join(", "),asp:aspiration,career:()=>pick(plus(CAREERS,"careers")),twist:()=>twist()};
+function faces(v){
+  if(S.res.mode==="legacy")return LEG[v];
+  if(v==="ch")return()=>pick(CHALLENGES)[0];
+  const d=MODES[S.res.mode].fields().find(f=>f[0]===v);return d?d[2]:null;
+}
+let spinTimers=[];
+function spin(only){
+  spinTimers.forEach(clearTimeout);spinTimers=[];
+  const cells=[...document.querySelectorAll("#result td[data-v]")].filter(td=>!S.locks.has(td.dataset.k)&&(!only||only.includes(td.dataset.k)));
+  if(!cells.length||calm.matches)return;
+  const title=S.res.mode==="challenge"&&cells.some(td=>td.dataset.v==="ch")?document.querySelector("#result h2"):null;
+  const desc=title&&document.querySelector("#result .desc");
+  const finals=cells.map(td=>td.textContent),finalT=title&&title.textContent;
+  if(title){title.textContent="Rolling…";if(desc)desc.style.visibility="hidden"}
+  const btn=$("#roll"),bob=document.querySelector(".plumbob");btn.disabled=true;bob.classList.add("fast");
+  const gap=Math.min(120,900/cells.length);let left=cells.length;
+  cells.forEach((td,i)=>{
+    const gen=faces(td.dataset.v);td.classList.add("rolling");td.classList.remove("landed");
+    const tick=()=>{if(gen)td.textContent=gen();spinTimers.push(setTimeout(tick,70))};
+    tick();
+    spinTimers.push(setTimeout(()=>{
+      td.textContent=finals[i];td.classList.remove("rolling");void td.offsetWidth;td.classList.add("landed");
+      if(td.dataset.v==="ch"&&title){title.textContent=finalT;if(desc)desc.style.visibility=""}
+      if(--left===0){spinTimers.forEach(clearTimeout);spinTimers=[];
+        cells.forEach((c,j)=>{c.textContent=finals[j];c.classList.remove("rolling")});
+        if(title){title.textContent=finalT;if(desc)desc.style.visibility=""}
+        btn.disabled=false;bob.classList.remove("fast")}
+    },450+i*gap));
+  });
 }
 
 function setMode(m){
