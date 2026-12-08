@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sims Challenge Roller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Sims 4 menu look: sky-blue backdrop, white panels with blue headers, plumbob green for the main action. */
+@font-face{font-family:"OPTICivet Cond";src:url("fonts/opticivet-cond.woff") format("woff");font-weight:400 800;font-display:swap}
+:root{--blue:#1f74d1;--blue-d:#13509a;--sky1:#8fd0ff;--sky2:#2f86d8;--panel:#fff;--ink:#1b2a3a;--muted:#5d7088;--line:#d9e6f3;--green:#5bc236;--green-d:#3a8f1d;--keep:#fff3c4;
+  --head:"OPTICivet Cond","Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root{--sky1:#1d4f86;--sky2:#0b2547;--panel:#14263d;--ink:#e6f0fb;--muted:#9db3cc;--line:#25405f;--keep:#4a4020}}
+*{box-sizing:border-box}
+html{background:var(--sky2)}
+body{margin:0;min-height:100vh;font:16px/1.5 Nunito,"Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 50% -10%,var(--sky1),var(--sky2) 70%) fixed}
+.wrap{max-width:700px;margin:0 auto;padding:26px 16px 48px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px;color:#fff;text-shadow:0 2px 0 rgba(0,40,90,.35)}
+.plumbob{width:38px;height:58px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,60,0,.35));animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px) rotate(4deg)}}
+h1{font:500 50px/1 var(--head);margin:0;letter-spacing:.01em}
+.sub{margin:4px 0 0;font-weight:700;opacity:.92}
+.card{background:var(--panel);border-radius:18px;box-shadow:0 6px 0 rgba(0,40,90,.25),0 16px 36px rgba(0,30,70,.25);overflow:hidden}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(var(--blue),var(--blue-d))}
+.modes button{font:500 23px/1 var(--head);letter-spacing:.02em;color:#cfe5ff;background:none;border:0;padding:14px 6px;cursor:pointer;border-bottom:4px solid transparent}
+.modes button:hover{color:#fff}
+.modes button[aria-pressed=true]{color:#fff;border-bottom-color:var(--green);background:rgba(255,255,255,.12)}
+.inner{padding:16px 20px 20px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-weight:700;font-size:15px;color:var(--muted)}
+.opts:empty{display:none}
+.opts label{display:flex;gap:6px;align-items:center}
+select{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:5px 10px}
+input[type=checkbox]{accent-color:var(--green);width:17px;height:17px}
+h2{font:500 34px/1.1 var(--head);margin:14px 0 6px;color:var(--blue)}
+h3{font:500 25px/1.1 var(--head);margin:18px 0 4px;color:var(--blue)}
+@media (prefers-color-scheme:dark){h2,h3{color:#7cc0ff}}
+.desc{margin:0 0 10px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+td{border-top:2px solid var(--line);padding:8px 6px;vertical-align:top}
+td.l{width:120px;color:var(--muted);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding-top:10px}
+td:nth-child(2){font-weight:700}
+td.c{width:1%;white-space:nowrap;text-align:right;font-size:13px}
+td.c label{margin-right:8px;color:var(--muted);font-weight:700;display:inline-flex;gap:4px;align-items:center}
+td.c button{font:700 13px Nunito,sans-serif;color:var(--blue);background:none;border:2px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
+td.c button:hover{border-color:var(--blue)}
+tr.kept td{background:var(--keep)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 20px;border-top:2px solid var(--line)}
+.bar button{font:700 15px Nunito,sans-serif;border-radius:999px;padding:9px 18px;cursor:pointer;border:2px solid var(--line);background:var(--panel);color:var(--blue)}
+.bar button:hover{border-color:var(--blue)}
+#roll{font:500 28px/1 var(--head);letter-spacing:.03em;color:#fff;border:0;padding:12px 34px;background:linear-gradient(#7ad94f,var(--green));box-shadow:0 4px 0 var(--green-d);text-shadow:0 1px 0 rgba(0,60,0,.4)}
+#roll:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-d)}
+#msg{color:var(--green-d);font-weight:800;font-size:14px}
+.mine{margin-top:18px}
+.mine summary{cursor:pointer;list-style:none;padding:14px 20px;font:500 24px/1 var(--head);color:#fff;background:linear-gradient(var(--blue),var(--blue-d))}
+.mine summary::-webkit-details-marker{display:none}
+.mine summary::before{content:"+ ";font-family:Nunito,sans-serif;font-weight:800}
+.mine[open] summary::before{content:"− "}
+.mine .inner p{margin:0 0 10px;color:var(--muted);font-size:14.5px}
+.mrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;font-weight:700;font-size:15px;color:var(--muted)}
+.mrow label{display:flex;gap:6px;align-items:center}
+textarea{width:100%;min-height:150px;font:15px/1.5 Nunito,sans-serif;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+.counts{font-size:13.5px;color:var(--muted);margin-top:8px}
+.counts b{color:var(--green-d)}
+.mine .clear{font:700 13px Nunito,sans-serif;color:var(--blue);background:none;border:2px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;margin-left:auto}
+footer{margin-top:22px;font-size:13px;color:#fff;opacity:.85;text-align:center}
+footer a{color:inherit}
+@media (max-width:520px){h1{font-size:40px}.lg{display:none}.modes button{font-size:20px;padding:12px 2px}.inner,.bar{padding-left:14px;padding-right:14px}
+  td.l{width:auto;display:block;border:0;padding-bottom:0}tr{display:block;border-top:2px solid var(--line)}td{display:block;border:0}td.c{text-align:left;padding-top:0}#roll{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<svg class="plumbob" viewBox="0 0 40 60" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#b8f58f"/><stop offset=".5" stop-color="#5bc236"/><stop offset="1" stop-color="#2f7d14"/></linearGradient></defs>
+<path d="M20 0 40 26 20 60 0 26Z" fill="url(#pg)"/><path d="M20 0 20 60 0 26Z" fill="#fff" opacity=".22"/><path d="M0 26h40L20 60Z" fill="#000" opacity=".12"/></svg>
+<div><h1>Sims Challenge Roller</h1><p class="sub">Random challenges for The Sims 4. Base game by default, add your own mods below.</p></div>
+</div>
+<div class="card">
+<div class="modes">
+  <button data-mode="sim"><span class="lg">Random </span>Sim</button>
+  <button data-mode="legacy">Legacy</button>
+  <button data-mode="build">Build</button>
+  <button data-mode="challenge">Challenge</button>
+</div>
+<div class="inner">
+<div class="opts" id="opts"></div>
+<div id="result" aria-live="polite"></div>
+</div>
+
+<div class="bar">
+  <button id="roll">Roll</button>
+  <button id="copy">Copy</button>
+  <button id="share">Share link</button>
+  <span id="msg"></span>
+</div>
+</div>
+
+<details class="card mine" id="mine">
+<summary>Add your own</summary>
+<div class="inner">
+<p>Got mods, packs or house rules? Add your own options here, one per line, and they'll show up in your rolls. They're saved in this browser.</p>
+<div class="mrow">
+  <label>List <select id="m-cat"></select></label>
+  <label><input type="checkbox" id="m-use"> Use my additions</label>
+  <button class="clear" id="m-clear" type="button">Clear this list</button>
+</div>
+<textarea id="m-text" spellcheck="false"></textarea>
+<div class="counts" id="m-counts"></div>
+</div>
+</details>
+
+<footer>Made by <a href="https://raven-portfolio-v2.ellipticbean.workers.dev/">Raven</a>. Not affiliated with EA or Maxis.</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------------- data ---------------- */
+const TRAITS=["Ambitious","Cheerful","Creative","Genius","Gloomy","Goofball","Hot-Headed","Romantic","Self-Assured","Erratic",
+ "Active","Art Lover","Bookworm","Foodie","Geek","Loves Outdoors","Music Lover","Perfectionist",
+ "Childish","Clumsy","Glutton","Lazy","Neat","Slob","Snob","Materialistic",
+ "Bro","Evil","Family-Oriented","Good","Hates Children","Jealous","Kleptomaniac","Loner","Mean","Noncommittal","Outgoing"];
+const CONFLICTS=[["Cheerful","Gloomy"],["Good","Evil"],["Good","Mean"],["Neat","Slob"],["Active","Lazy"],["Outgoing","Loner"],
+ ["Family-Oriented","Hates Children"],["Romantic","Noncommittal"],["Bro","Loner"],["Perfectionist","Slob"]];
+const CHILD_TRAITS=["Active","Cheerful","Creative","Genius","Gloomy","Goofball","Hot-Headed","Erratic","Glutton","Lazy","Loner","Neat",
+ "Outgoing","Slob","Evil","Good","Jealous","Mean","Music Lover","Bookworm","Art Lover"];
+const ASPIRATIONS={Athletic:["Bodybuilder"],Creativity:["Painter Extraordinaire","Musical Genius","Bestselling Author"],
+ Deviance:["Public Enemy","Chief of Mischief"],Family:["Successful Lineage","Big Happy Family"],Food:["Master Chef","Master Mixologist"],
+ Fortune:["Fabulously Wealthy","Mansion Baron"],Knowledge:["Renaissance Sim","Nerd Brain","Computer Whiz"],Love:["Serial Romantic","Soulmate"],
+ Nature:["Freelance Botanist","The Curator","Angling Ace"],Popularity:["Joke Star","Party Animal","Friend of the World"]};
+const CHILD_ASPIRATIONS=["Artistic Prodigy","Rambunctious Scamp","Social Butterfly","Whiz Kid"];
+const CAREERS=["Astronaut","Athlete","Business","Criminal","Culinary","Entertainer","Painter","Secret Agent","Style Influencer","Tech Guru",
+ "Writer","Freelance Artist","Freelance Programmer","Freelance Writer","No job (live off odd jobs and luck)"];
+const BASE_WORLDS=["Willow Creek","Oasis Springs","Newcrest"];
+const PACK_WORLDS=["Windenburg","San Myshuno","Forgotten Hollow","Brindleton Bay","Del Sol Valley","StrangerVille","Sulani","Glimmerbrook",
+ "Britechester","Evergreen Harbor","Mt. Komorebi","Henford-on-Bagley","Tartosa","Moonwood Mill","Copperdale","San Sequoia","Chestnut Ridge",
+ "Tomarang","Ciudad Enamorada","Ravenwood","Nordhaven","Innisgreen","Magnolia Promenade","Gibbi Point"];
+const LOT_SIZES=["20×15","20×20","30×20","30×30","40×30","40×40","50×50","64×64"];
+const BUDGETS=["$15,000","$25,000","$40,000","$60,000","$80,000","$120,000","$200,000","No limit"];
+const RESIDENTIAL_FOR=["a single Sim who works from home","a young couple saving up","a family of four","three roommates who barely get along",
+ "a big family of six","an elder and their grandkid","a single parent with twins","two best friends and a dog","a struggling artist",
+ "newlyweds with expensive taste","a retired couple","a teen raising their siblings"];
+const COMMUNITY_LOTS=["Bar","Café","Gym","Library","Lounge","Museum","Nightclub","Park","Restaurant","Spa","Bookstore","Arcade"];
+const STYLES=["Cottagecore farmhouse","Mid-century modern","Brutalist concrete","Victorian gothic","Mediterranean villa","Industrial loft",
+ "Japanese-inspired minimal","Beach shack","Cabin in the woods","Art Deco","Suburban 90s","Tiny eco home","Witchy cottage","Spanish colonial",
+ "Scandinavian","Ranch house","Converted church","Maximalist eclectic","Tudor revival","Desert modern","Dark academia","Y2K","Shipping container"];
+const RULES=["No stairs, single storey only","Only three colours in the whole build","Every room must have a window seat",
+ "No doors inside, archways only","Build it on a slope or with a basement","The kitchen has to be outside","Only use wood flooring",
+ "At least one secret room","No debug items","Every room needs a plant","Symmetrical front facade","No white walls anywhere",
+ "The bathroom is the fanciest room","It must have a pool","Max four rooms"];
+const CHALLENGES=[
+ ["Legacy Challenge","Ten generations, one family. Each heir carries the legacy on. Try the Legacy tab to plan every generation."],
+ ["100 Baby Challenge","One Sim, as many partners as it takes, a hundred kids. Each baby gets a new parent."],
+ ["Rags to Riches","Start on an empty lot with no money, no house and no job. Build your way up."],
+ ["Not So Berry","A ten-generation legacy where every generation has a colour and its own goals."],
+ ["Decades Challenge","Play through history: each generation lives in a decade, with only the tech and styles of the time."],
+ ["Alphabet Legacy","Each generation's heir gets the next letter of the alphabet. Plan names from A to Z."],
+ ["Single Room Challenge","A whole household living in one room until they can afford a second."],
+ ["Off-the-Grid Living","No power, no water bills, no microwave. Live off the land."]];
+const TWISTS=["Their partner must come from another world","They can never own a microwave",
+ "They must max out one skill before becoming an elder","They're only allowed to move house once",
+ "Every child must be named after a food","They must befriend every neighbour on the street","They can't use cheats, even for money",
+ "They can only cook from scratch, no quick meals","They must adopt at least one child or pet",
+ "They have to live in the house their parents built","They must have a rival they never make up with","They can only wear one colour",
+ "They must complete their aspiration before becoming an elder","They must throw a party every weekend",
+ "They have to garden for all their food","They marry the first Sim they get a crush on","They never leave the house without a hat",
+ "They must write and publish a book about the family"];
+const ZODIAC=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+
+/* ---------------- random helpers ---------------- */
+const rnd=n=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%n};
+const pick=list=>list[rnd(list.length)];
+const clash=(a,b)=>CONFLICTS.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+const CATS=[["traits","Traits","Mod trait names, like Night Owl"],["asps","Aspirations","Mod aspirations"],["careers","Careers","Mod careers"],
+ ["worlds","Worlds","Custom or pack worlds"],["twists","Twists","Your own rules for a Sim to follow"],["challenges","Challenges","Name: what you have to do"],
+ ["styles","Build styles","Build styles"],["rules","Build rules","Build rules"],["lots","Community lot types","Community lot types, like Bakery"],["for","Built for","Who a home is built for"]];
+let MINE={},USE_MINE=true;
+try{const j=JSON.parse(localStorage.getItem("roller-mine")||"{}");MINE=j.lists||{};USE_MINE=j.use!==false}catch{}
+const saveMine=()=>{try{localStorage.setItem("roller-mine",JSON.stringify({lists:MINE,use:USE_MINE}))}catch{}};
+const mine=k=>USE_MINE?(MINE[k]||[]):[];
+const plus=(base,k)=>[...base,...mine(k)];
+function traits(n,pool=plus(TRAITS,"traits")){const out=[];let g=0;while(out.length<n&&g++<500){const t=pick(pool);if(!out.includes(t)&&!out.some(o=>clash(o,t)))out.push(t)}return out}
+function aspiration(){const all=Object.entries(ASPIRATIONS).flatMap(([c,l])=>l.map(a=>`${a} (${c})`));return pick(plus(all,"asps"))}
+function twist(avoid=[]){const T=plus(TWISTS,"twists"),left=T.filter(t=>!avoid.includes(t));return pick(left.length?left:T)}
+function world(packs){return pick(plus(packs?[...BASE_WORLDS,...PACK_WORLDS]:BASE_WORLDS,"worlds"))}
+
+/* ---------------- state ---------------- */
+const S={mode:"sim",opts:{age:"adult",gens:10,legacyPacks:false,lot:"any",buildPacks:true},res:null,locks:new Set()};
+
+const MODES={
+  sim:{title:()=>S.opts.age==="child"?"Random child":S.opts.age==="teen"?"Random teen":"Random Sim",
+    fields:()=>{const a=S.opts.age,f=[];
+      if(a==="child")f.push(["traits","Trait",()=>traits(1,CHILD_TRAITS).join(", ")],["asp","Aspiration",()=>pick(CHILD_ASPIRATIONS)]);
+      else{f.push(["traits","Traits",()=>traits(a==="teen"?2:3).join(", ")],["asp","Aspiration",aspiration]);
+        if(a==="adult")f.push(["career","Career",()=>pick(plus(CAREERS,"careers"))]);}
+      f.push(["sign","Star sign",()=>pick(ZODIAC)],["twist","Twist",()=>twist()]);return f}},
+  build:{title:()=>"Build challenge",
+    fields:()=>[["lot","Lot",()=>S.opts.lot==="residential"?"Residential":S.opts.lot==="community"?pick(plus(COMMUNITY_LOTS,"lots")):(rnd(3)?"Residential":pick(plus(COMMUNITY_LOTS,"lots")))],
+      ["world","World",()=>world(S.opts.buildPacks)],["size","Lot size",()=>pick(LOT_SIZES)],["budget","Budget",()=>pick(BUDGETS)],
+      ["style","Style",()=>pick(plus(STYLES,"styles"))],["for","Built for",()=>pick(plus(RESIDENTIAL_FOR,"for"))],["rule","Rule",()=>pick(plus(RULES,"rules"))]]},
+  challenge:{title:()=>"Challenge",
+    fields:()=>[["ch","Challenge",()=>pick([...CHALLENGES,...mine("challenges").map(l=>{const i=l.indexOf(":");return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:[l,""]})]).join("||")],["traits","Traits",()=>traits(3).join(", ")],
+      ["asp","Aspiration",aspiration],["twist","Twist",()=>twist()]]},
+};
+
+function newGen(avoid){return {traits:traits(3).join(", "),asp:aspiration(),career:pick(plus(CAREERS,"careers")),twist:twist(avoid)}}
+function roll(fresh){
+  if(S.mode==="legacy"){
+    if(!S.res||S.res.mode!=="legacy"||fresh)S.res={mode:"legacy",values:{},gens:[]};
+    if(!S.locks.has("world")||!S.res.values.world)S.res.values.world=world(S.opts.legacyPacks);
+    const n=S.opts.gens; S.res.gens.length=Math.min(S.res.gens.length,n);
+    for(let i=0;i<n;i++)if(!S.locks.has("gen"+i))S.res.gens[i]=null;
+    for(let i=0;i<n;i++)if(!S.res.gens[i])S.res.gens[i]=newGen(S.res.gens.filter(Boolean).map(g=>g.twist));
+  }else{
+    const defs=MODES[S.mode].fields();
+    if(!S.res||S.res.mode!==S.mode||fresh)S.res={mode:S.mode,values:{}};
+    const old=S.res.values; S.res.values={};
+    for(const [k,,gen] of defs)S.res.values[k]=(S.locks.has(k)&&old[k]!=null)?old[k]:gen();
+  }
+  render();
+}
+function rerollOne(k){
+  if(S.res.mode==="legacy"){
+    if(k==="world")S.res.values.world=world(S.opts.legacyPacks);
+    else{const i=+k.slice(3);S.res.gens[i]=newGen(S.res.gens.filter((_,j)=>j!==i).map(g=>g.twist))}
+  }else{const d=MODES[S.mode].fields().find(f=>f[0]===k);S.res.values[k]=d[2]()}
+  S.locks.delete(k); render();
+}
+
+/* ---------------- rendering ---------------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ctl=k=>`<td class="c"><label><input type="checkbox" data-keep="${k}" ${S.locks.has(k)?"checked":""}> keep</label><button data-one="${k}">reroll</button></td>`;
+const row=(k,label,val)=>`<tr class="${S.locks.has(k)?"kept":""}"><td class="l">${esc(label)}</td><td>${esc(val)}</td>${ctl(k)}</tr>`;
+
+function renderOpts(){
+  const o=S.opts,el=$("#opts");
+  el.innerHTML={
+    sim:`<label>Age <select id="o-age"><option value="adult">Young adult / adult</option><option value="teen">Teen</option><option value="child">Child</option></select></label>`,
+    legacy:`<label>Generations <select id="o-gens">${[...Array(10)].map((_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
+      <label><input type="checkbox" id="o-lpacks" ${o.legacyPacks?"checked":""}> Pack worlds</label>`,
+    build:`<label>Lot <select id="o-lot"><option value="any">Any</option><option value="residential">Residential</option><option value="community">Community</option></select></label>
+      <label><input type="checkbox" id="o-bpacks" ${o.buildPacks?"checked":""}> Pack worlds</label>`,
+    challenge:""}[S.mode];
+  const age=$("#o-age");if(age){age.value=o.age;age.onchange=()=>{o.age=age.value;S.locks.clear();roll(true)}}
+  const g=$("#o-gens");if(g){g.value=o.gens;g.onchange=()=>{o.gens=+g.value;roll(false)}}
+  const lp=$("#o-lpacks");if(lp)lp.onchange=()=>{o.legacyPacks=lp.checked};
+  const lot=$("#o-lot");if(lot){lot.value=o.lot;lot.onchange=()=>{o.lot=lot.value;rerollOne("lot")}}
+  const bp=$("#o-bpacks");if(bp)bp.onchange=()=>{o.buildPacks=bp.checked};
+}
+
+function render(){
+  const r=S.res;if(!r)return;let h="";
+  if(r.mode==="legacy"){
+    h=`<h2>Legacy, ${r.gens.length} generation${r.gens.length===1?"":"s"}</h2><table>${row("world","Starting world",r.values.world)}</table>`+
+      r.gens.map((g,i)=>{const k="gen"+i,K=S.locks.has(k);return `<h3>Generation ${i+1}</h3><table>
+        <tr class="${K?"kept":""}"><td class="l">Traits</td><td>${esc(g.traits)}</td>${ctl(k)}</tr>
+        <tr class="${K?"kept":""}"><td class="l">Aspiration</td><td>${esc(g.asp)}</td><td></td></tr>
+        <tr class="${K?"kept":""}"><td class="l">Career</td><td>${esc(g.career)}</td><td></td></tr>
+        <tr class="${K?"kept":""}"><td class="l">Twist</td><td>${esc(g.twist)}</td><td></td></tr></table>`}).join("");
+  }else{
+    const defs=MODES[r.mode].fields();let title=MODES[r.mode].title(),desc="";
+    if(r.mode==="challenge"){const [n,d]=r.values.ch.split("||");title=n;desc=d}
+    h=`<h2>${esc(title)}</h2>${desc?`<p class="desc">${esc(desc)}</p>`:""}<table>`+
+      (r.mode==="challenge"?row("ch","Challenge",title):"")+
+      defs.filter(([k])=>k!=="ch"&&!(k==="for"&&r.values.lot!=="Residential")).map(([k,l])=>row(k,l,r.values[k])).join("")+`</table>`;
+  }
+  $("#result").innerHTML=h;
+  document.querySelectorAll("[data-keep]").forEach(c=>c.onchange=()=>{c.checked?S.locks.add(c.dataset.keep):S.locks.delete(c.dataset.keep);render()});
+  document.querySelectorAll("[data-one]").forEach(b=>b.onclick=()=>rerollOne(b.dataset.one));
+}
+
+function setMode(m){
+  S.mode=m;S.locks.clear();
+  document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===m));
+  renderOpts();roll(true);
+}
+
+/* ---------------- copy & share ---------------- */
+function asText(){
+  const r=S.res;if(!r)return"";
+  if(r.mode==="legacy")return[`Legacy (${r.gens.length} generations), starting in ${r.values.world}`,
+    ...r.gens.map((g,i)=>`\nGeneration ${i+1}\nTraits: ${g.traits}\nAspiration: ${g.asp}\nCareer: ${g.career}\nTwist: ${g.twist}`)].join("\n");
+  const out=[];
+  if(r.mode==="challenge"){const [n,d]=r.values.ch.split("||");out.push(n,d,"")}else out.push(MODES[r.mode].title(),"");
+  for(const [k,l] of MODES[r.mode].fields()){if(k==="ch"||(k==="for"&&r.values.lot!=="Residential"))continue;out.push(`${l}: ${r.values[k]}`)}
+  return out.join("\n");
+}
+function say(t){const m=$("#msg");m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>m.textContent="",2000)}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);say(ok)}catch{say("Couldn't copy here.")}}
+function link(){
+  const d=btoa(unescape(encodeURIComponent(JSON.stringify({m:S.mode,o:S.opts,r:S.res})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return location.origin+location.pathname+"#r="+d;
+}
+function loadShared(){
+  const m=location.hash.match(/#r=([\w-]+)/);if(!m)return false;
+  try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
+    if(!MODES[j.m]&&j.m!=="legacy")return false;
+    S.mode=j.m;Object.assign(S.opts,j.o||{});S.res=j.r;
+    document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+    renderOpts();render();try{history.replaceState(null,"",location.pathname)}catch{}return true}catch{return false}
+}
+
+document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$("#roll").onclick=()=>roll(false);
+$("#copy").onclick=()=>copy(asText(),"Copied.");
+$("#share").onclick=()=>copy(link(),"Link copied.");
+{
+  const cat=$("#m-cat"),txt=$("#m-text"),use=$("#m-use");
+  cat.innerHTML=CATS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+  use.checked=USE_MINE;
+  const counts=()=>{const c=CATS.filter(([k])=>MINE[k]&&MINE[k].length).map(([k,l])=>`${esc(l)} <b>${MINE[k].length}</b>`);
+    $("#m-counts").innerHTML=c.length?"Added so far: "+c.join(" · "):"Nothing added yet."};
+  const show=()=>{const d=CATS.find(c=>c[0]===cat.value);txt.value=(MINE[cat.value]||[]).join("\n");txt.placeholder=d[2]+"\nOne per line"};
+  cat.onchange=show;
+  txt.oninput=()=>{MINE[cat.value]=txt.value.split("\n").map(x=>x.trim()).filter(Boolean);saveMine();counts()};
+  use.onchange=()=>{USE_MINE=use.checked;saveMine()};
+  $("#m-clear").onclick=()=>{MINE[cat.value]=[];show();saveMine();counts()};
+  show();counts();
+  if(Object.values(MINE).some(l=>l.length))$("#mine").open=true;
+}
+if(!loadShared())setMode("sim");
+</script>
+</body>
+</html>
